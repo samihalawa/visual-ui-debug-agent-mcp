@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "vuda",
   "displayName": "VUDA (Visual UI Debug Agent)",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Debug and verify web interfaces with Playwright, screenshots, and browser diagnostics.",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
@@ -11,7 +11,7 @@
     "Verify the onboarding flow against my staging site using test data."
   ],
   "author": {
-    "name": "Sami Halawa",
+    "name": "Agents AI Ltd.",
     "url": "https://samihalawa.com"
   },
   "homepage": "https://github.com/samihalawa/visual-ui-debug-agent-mcp",

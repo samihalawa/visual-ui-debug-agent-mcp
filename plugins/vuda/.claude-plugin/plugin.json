@@ -1,9 +1,9 @@
 {
   "name": "vuda",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Debug and verify web interfaces with Playwright, screenshots, and browser diagnostics.",
   "author": {
-    "name": "Sami Halawa",
+    "name": "Agents AI Ltd.",
     "email": "sami@samihalawa.com"
   },
   "homepage": "https://github.com/samihalawa/visual-ui-debug-agent-mcp",
