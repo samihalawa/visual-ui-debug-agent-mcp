@@ -1,0 +1,22 @@
+{
+  "name": "vuda",
+  "version": "1.0.0",
+  "description": "Debug and verify web interfaces with Playwright, screenshots, and browser diagnostics.",
+  "author": {
+    "name": "Sami Halawa",
+    "email": "sami@samihalawa.com"
+  },
+  "homepage": "https://github.com/samihalawa/visual-ui-debug-agent-mcp",
+  "repository": "https://github.com/samihalawa/visual-ui-debug-agent-mcp",
+  "license": "ISC",
+  "keywords": [
+    "playwright",
+    "visual-qa",
+    "browser-debugging",
+    "ui-testing"
+  ],
+  "displayName": "VUDA (Visual UI Debug Agent)",
+  "icon": "./assets/logo.png",
+  "documentationUrl": "https://github.com/samihalawa/visual-ui-debug-agent-mcp/tree/main/plugins/vuda",
+  "supportUrl": "https://github.com/samihalawa/visual-ui-debug-agent-mcp/issues"
+}

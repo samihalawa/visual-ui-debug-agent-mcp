@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "vuda": {
+      "command": "npx",
+      "args": ["--yes", "--package=visual-ui-debug-agent-mcp@1.1.0", "vuda"],
+      "env": {
+        "VUDA_BROWSER_PROVIDER": "local"
+      }
+    }
+  }
+}

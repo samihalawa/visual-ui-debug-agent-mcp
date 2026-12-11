@@ -1,0 +1,21 @@
+{
+  "name": "vuda-plugins",
+  "interface": {
+    "displayName": "VUDA Plugins"
+  },
+  "plugins": [
+    {
+      "name": "vuda",
+      "source": {
+        "source": "local",
+        "path": "./plugins/vuda"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity",
+      "version": "1.0.0"
+    }
+  ]
+}

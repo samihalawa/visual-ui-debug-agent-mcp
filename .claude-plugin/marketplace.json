@@ -1,0 +1,13 @@
+{
+  "name": "vuda-plugins",
+  "owner": {
+    "name": "Sami Halawa"
+  },
+  "plugins": [
+    {
+      "name": "vuda",
+      "source": "./plugins/vuda",
+      "version": "1.0.0"
+    }
+  ]
+}

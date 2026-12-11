@@ -1,0 +1,20 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "vuda",
+  "displayName": "VUDA (Visual UI Debug Agent)",
+  "version": "1.0.0",
+  "description": "Debug and verify web interfaces with Playwright, screenshots, and browser diagnostics.",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Reproduce this UI bug and capture the browser evidence.",
+    "Compare this page at desktop and mobile widths.",
+    "Verify the onboarding flow against my staging site using test data."
+  ],
+  "author": {
+    "name": "Sami Halawa",
+    "url": "https://samihalawa.com"
+  },
+  "homepage": "https://github.com/samihalawa/visual-ui-debug-agent-mcp",
+  "repository": "https://github.com/samihalawa/visual-ui-debug-agent-mcp",
+  "license": "ISC"
+}

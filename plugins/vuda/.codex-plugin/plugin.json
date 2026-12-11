@@ -1,0 +1,37 @@
+{
+  "name": "vuda",
+  "version": "1.0.0",
+  "description": "Debug and verify web interfaces with Playwright, screenshots, and browser diagnostics.",
+  "author": {
+    "name": "Sami Halawa",
+    "email": "sami@samihalawa.com"
+  },
+  "homepage": "https://github.com/samihalawa/visual-ui-debug-agent-mcp",
+  "repository": "https://github.com/samihalawa/visual-ui-debug-agent-mcp",
+  "license": "ISC",
+  "keywords": [
+    "playwright",
+    "visual-qa",
+    "browser-debugging",
+    "ui-testing"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "VUDA (Visual UI Debug Agent)",
+    "shortDescription": "Visual QA and browser debugging",
+    "longDescription": "Reproduce broken interactions, inspect the DOM and browser console, and verify fixes with before-and-after evidence. Run desktop and mobile checks, compare visual states, and validate multi-step user journeys in a browser.",
+    "developerName": "Sami Halawa",
+    "category": "Developer Tools",
+    "websiteURL": "https://github.com/samihalawa/visual-ui-debug-agent-mcp",
+    "supportURL": "https://github.com/samihalawa/visual-ui-debug-agent-mcp/issues",
+    "logo": "./assets/logo.png",
+    "composerIcon": "./assets/icon.png",
+    "defaultPrompt": [
+      "Reproduce this UI bug and capture the browser evidence.",
+      "Compare this page at desktop and mobile widths.",
+      "Verify the checkout flow on my staging site using test data."
+    ]
+  },
+  "requires_local_executor": true
+}
