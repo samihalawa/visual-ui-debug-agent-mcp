@@ -15,6 +15,7 @@ import * as fs from 'fs';
 import * as fsPromises from 'fs/promises';
 import * as path from 'path';
 import * as os from 'os';
+import { execFileSync } from 'child_process';
 import { randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
 import { z } from 'zod';
@@ -2902,6 +2903,67 @@ class AIVisionDebugServer {
             },
             required: ['url']
           }
+        },
+        {
+          name: 'record_user_flow_video',
+          description: 'Record a real animated browser user flow to a native .mp4/.webm video file (animations enabled) with step timestamps, console errors, and failed requests, ready for direct multimodal video ingestion via read_file (no frame grids).',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              url: {
+                type: 'string',
+                description: 'Starting URL to open and record'
+              },
+              steps: {
+                type: 'array',
+                description: 'Optional sequence of user actions to execute while recording',
+                items: {
+                  type: 'object',
+                  properties: {
+                    action: {
+                      type: 'string',
+                      enum: ['click', 'fill', 'scroll', 'hover', 'press', 'wait', 'goto']
+                    },
+                    selector: { type: 'string' },
+                    value: { type: 'string' },
+                    url: { type: 'string' },
+                    x: { type: 'number' },
+                    y: { type: 'number' },
+                    ms: { type: 'number' }
+                  },
+                  required: ['action']
+                },
+                optional: true
+              },
+              viewportWidth: {
+                type: 'number',
+                description: 'Viewport and video width in pixels (default: 1280)',
+                optional: true
+              },
+              viewportHeight: {
+                type: 'number',
+                description: 'Viewport and video height in pixels (default: 720)',
+                optional: true
+              },
+              colorScheme: {
+                type: 'string',
+                enum: ['light', 'dark'],
+                description: 'Browser color scheme (default: light)',
+                optional: true
+              },
+              outputPath: {
+                type: 'string',
+                description: 'Optional destination file path (.mp4 transcodes via ffmpeg when available; otherwise .webm)',
+                optional: true
+              },
+              settleMs: {
+                type: 'number',
+                description: 'Milliseconds to hold at the end so closing animations finish (default: 600)',
+                optional: true
+              }
+            },
+            required: ['url']
+          }
         }
       ]
     }));
@@ -5291,6 +5353,187 @@ lt --port ${localPort}
             throw new McpError(
               ErrorCode.InternalError,
               `Sitemap crawl failed: ${error.message}`
+            );
+          }
+        }
+
+        case 'record_user_flow_video': {
+          try {
+            const args = request.params.arguments as {
+              url: string;
+              steps?: Array<{
+                action: 'click' | 'fill' | 'scroll' | 'hover' | 'press' | 'wait' | 'goto';
+                selector?: string;
+                value?: string;
+                url?: string;
+                x?: number;
+                y?: number;
+                ms?: number;
+              }>;
+              viewportWidth?: number;
+              viewportHeight?: number;
+              colorScheme?: 'light' | 'dark';
+              outputPath?: string;
+              settleMs?: number;
+            };
+
+            const {
+              url,
+              steps = [],
+              viewportWidth = 1280,
+              viewportHeight = 720,
+              colorScheme = 'light',
+              outputPath,
+              settleMs = 600
+            } = args;
+
+            await this.ensureBrowser(viewportWidth, viewportHeight);
+            if (!browserInstance) {
+              throw new Error('Browser instance failed to initialize');
+            }
+
+            const videoDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vuda-video-'));
+            const recContextOptions: any = {
+              viewport: { width: viewportWidth, height: viewportHeight },
+              colorScheme,
+              recordVideo: {
+                dir: videoDir,
+                size: { width: viewportWidth, height: viewportHeight }
+              }
+            };
+            if (browserProviderConfig.storageStatePath && fs.existsSync(browserProviderConfig.storageStatePath)) {
+              recContextOptions.storageState = browserProviderConfig.storageStatePath;
+            }
+
+            const recContext = await browserInstance.newContext(recContextOptions);
+            await applyConfiguredCookies(recContext, browserProviderConfig);
+            const recPage = await recContext.newPage();
+            recPage.setDefaultTimeout(TIMEOUT_CONFIG.DEFAULT_TIMEOUT);
+            recPage.setDefaultNavigationTimeout(TIMEOUT_CONFIG.NAVIGATION_TIMEOUT);
+
+            const t0 = Date.now();
+            const consoleErrors: Array<{ tMs: number; text: string }> = [];
+            const pageErrors: Array<{ tMs: number; message: string }> = [];
+            const failedRequests: Array<{ tMs: number; status: number; url: string }> = [];
+            const stepTimeline: Array<{ index: number; action: string; target?: string; tStartMs: number; tEndMs: number; ok: boolean; error?: string }> = [];
+
+            recPage.on('console', (msg) => {
+              if (msg.type() === 'error') {
+                consoleErrors.push({ tMs: Date.now() - t0, text: msg.text() });
+              }
+            });
+            recPage.on('pageerror', (err) => {
+              pageErrors.push({ tMs: Date.now() - t0, message: err.message });
+            });
+            recPage.on('response', (res) => {
+              if (res.status() >= 400) {
+                failedRequests.push({ tMs: Date.now() - t0, status: res.status(), url: res.url() });
+              }
+            });
+
+            const navStart = Date.now() - t0;
+            await recPage.goto(url, { waitUntil: 'domcontentloaded', timeout: TIMEOUT_CONFIG.NAVIGATION_TIMEOUT });
+            await recPage.waitForLoadState('networkidle').catch(() => {});
+            await recPage.waitForTimeout(400);
+            stepTimeline.push({ index: 0, action: 'goto', target: url, tStartMs: navStart, tEndMs: Date.now() - t0, ok: true });
+
+            for (let i = 0; i < steps.length; i++) {
+              const s = steps[i];
+              const sStart = Date.now() - t0;
+              try {
+                switch (s.action) {
+                  case 'click':
+                    if (s.selector) await recPage.click(s.selector);
+                    else if (typeof s.x === 'number' && typeof s.y === 'number') await recPage.mouse.click(s.x, s.y);
+                    break;
+                  case 'fill':
+                    if (s.selector) await recPage.fill(s.selector, s.value ?? '');
+                    break;
+                  case 'hover':
+                    if (s.selector) await recPage.hover(s.selector);
+                    break;
+                  case 'press':
+                    await recPage.keyboard.press(s.value || 'Enter');
+                    break;
+                  case 'scroll':
+                    await recPage.mouse.wheel(s.x ?? 0, s.y ?? 500);
+                    break;
+                  case 'goto':
+                    if (s.url) await recPage.goto(s.url, { waitUntil: 'domcontentloaded' });
+                    break;
+                  case 'wait':
+                    await recPage.waitForTimeout(s.ms ?? 500);
+                    break;
+                }
+                if (s.action !== 'wait') {
+                  await recPage.waitForTimeout(s.ms ?? 350);
+                }
+                stepTimeline.push({ index: i + 1, action: s.action, target: s.selector || s.url || s.value, tStartMs: sStart, tEndMs: Date.now() - t0, ok: true });
+              } catch (stepErr: any) {
+                stepTimeline.push({ index: i + 1, action: s.action, target: s.selector || s.url || s.value, tStartMs: sStart, tEndMs: Date.now() - t0, ok: false, error: stepErr?.message || String(stepErr) });
+              }
+            }
+
+            if (settleMs > 0) {
+              await recPage.waitForTimeout(settleMs);
+            }
+
+            const totalDurationMs = Date.now() - t0;
+            const rawVideo = recPage.video();
+            await recPage.close();
+            const rawPath = rawVideo ? await rawVideo.path() : '';
+            await recContext.close();
+
+            if (!rawPath || !fs.existsSync(rawPath)) {
+              throw new Error('Playwright did not produce a video file');
+            }
+
+            let finalPath = rawPath;
+            let format = path.extname(rawPath).replace('.', '') || 'webm';
+            if (outputPath) {
+              fs.mkdirSync(path.dirname(outputPath), { recursive: true });
+              if (outputPath.toLowerCase().endsWith('.mp4')) {
+                try {
+                  execFileSync('ffmpeg', ['-y', '-i', rawPath, '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', outputPath], { stdio: 'ignore', timeout: 30000 });
+                  finalPath = outputPath;
+                  format = 'mp4';
+                } catch {
+                  const fallback = outputPath.replace(/\.mp4$/i, '.webm');
+                  fs.copyFileSync(rawPath, fallback);
+                  finalPath = fallback;
+                  format = 'webm';
+                }
+              } else {
+                fs.copyFileSync(rawPath, outputPath);
+                finalPath = outputPath;
+                format = path.extname(outputPath).replace('.', '') || format;
+              }
+            }
+
+            const stat = fs.statSync(finalPath);
+            return {
+              content: [{
+                type: 'text',
+                text: JSON.stringify({
+                  videoPath: finalPath,
+                  format,
+                  sizeBytes: stat.size,
+                  durationMs: totalDurationMs,
+                  viewport: { width: viewportWidth, height: viewportHeight },
+                  colorScheme,
+                  stepTimeline,
+                  consoleErrors,
+                  pageErrors,
+                  failedRequests,
+                  hint: 'Ingest videoPath directly with multimodal read_file (never extract ffmpeg frame grids).'
+                }, null, 2)
+              }]
+            };
+          } catch (error: any) {
+            logToFile(`Error in record_user_flow_video: ${error}`);
+            throw new McpError(
+              ErrorCode.InternalError,
+              `Video flow recording failed: ${error.message}`
             );
           }
         }
