@@ -147,6 +147,17 @@ ANCHOR_API_KEY=your_api_key
 VUDA_ANCHOR_SESSION_JSON={"browser":{"profile":{"name":"vuda","persist":true}}}
 ```
 
+Existing Chromium over CDP:
+
+```env
+VUDA_BROWSER_PROVIDER=cdp
+VUDA_CDP_URL=wss://your-browser.example/browser-endpoint
+```
+
+Use the complete browser-level WebSocket URL from the service managing Chromium. If the URL contains an access token, supply it through the MCP client's secrets or the VUDA process environment. A [Cloudbrowser quickstart](https://cloudbrowser.tv/docs) shows how to create a hosted CDP connection.
+
+For a connection check, call `screenshot_url` with `data:text/html,<h1>VUDA connection check</h1>`. Expect a PNG and read `browser://status` to check that the provider is `cdp` and connected. VUDA opens a tool tab in the existing browser context. This can reuse cookies and other profile state, so use a separate browser for test and production workflows. Manage the lifetime of that browser with the service that started it.
+
 All 29 tools keep their existing names and inputs in every mode. Read the MCP resource `browser://status` to confirm the selected provider, current connection state, session ID, and whether a live view is available. CDP and live-view URLs are never returned.
 
 ### Import cookies or local state
